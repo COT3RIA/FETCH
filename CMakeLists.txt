@@ -1,7 +1,12 @@
 cmake_minimum_required(VERSION 3.22)
 project(FETCH VERSION 0.1.0 LANGUAGES C CXX)
 include(FetchContent)
-FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 7.0.12 GIT_SHALLOW TRUE)
+if(APPLE)
+ set(fetch_juce_version 8.0.13)
+else()
+ set(fetch_juce_version 7.0.12)
+endif()
+FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG ${fetch_juce_version} GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(FETCH COMPANY_NAME COTERIA BUNDLE_ID com.coteria.fetch
  PLUGIN_MANUFACTURER_CODE Cotr PLUGIN_CODE Fetc FORMATS VST3 Standalone
@@ -9,7 +14,7 @@ juce_add_plugin(FETCH COMPANY_NAME COTERIA BUNDLE_ID com.coteria.fetch
 juce_add_binary_data(Art SOURCES reference.png)
 target_sources(FETCH PRIVATE Source/Fetch.cpp)
 target_compile_features(FETCH PRIVATE cxx_std_17)
-target_compile_definitions(FETCH PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+target_compile_definitions(FETCH PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(FETCH PRIVATE Art juce::juce_audio_utils juce::juce_dsp)
 if(MSVC)
  target_compile_options(FETCH PRIVATE /utf-8)
@@ -28,3 +33,4 @@ if(FETCH_TEST)
   target_compile_options(Smoke PRIVATE /utf-8)
  endif()
 endif()
+

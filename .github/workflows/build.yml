@@ -1,0 +1,22 @@
+name: FETCH
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel 3
+      - if: runner.os == 'macOS'
+        run: cd build/FETCH_artefacts/Release && ditto -c -k --keepParent VST3 VST3.zip && ditto -c -k --keepParent Standalone Standalone.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FETCH-${{ matrix.os }}
+          path: |
+            build/FETCH_artefacts/Release/*.zip
+            build/FETCH_artefacts/Release/Standalone/*.exe
+            build/FETCH_artefacts/Release/VST3/*.vst3/Contents/x86_64-win/*.vst3
+            build/FETCH_artefacts/Release/VST3/*.vst3/Contents/Resources/*.json

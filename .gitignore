@@ -1,0 +1,14 @@
+/build*/
+/out/
+.vs/
+.idea/
+.DS_Store
+*.user
+*.exe
+*.vst3
+*.app
+*.zip
+.env*
+*.pfx
+*.p12
+*.key

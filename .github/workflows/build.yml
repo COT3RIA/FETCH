@@ -3,16 +3,40 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --parallel 3
+      - uses: actions/checkout@v5
+      - name: Configure CMake
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release 2>&1 | tee configure.log
+      - name: Compile FETCH
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build --config Release --parallel 3 2>&1 | tee compile.log
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          for log in configure.log compile.log; do
+            if [ -f "$log" ]; then
+              echo "### $log" >> "$GITHUB_STEP_SUMMARY"
+              echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+              tail -120 "$log" >> "$GITHUB_STEP_SUMMARY"
+              echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+              grep -Ei 'error:|error C[0-9]+|CMake Error|fatal error|undefined symbols' "$log" | head -10 | while IFS= read -r line; do
+                echo "::error::$line"
+              done || true
+            fi
+          done
       - if: runner.os == 'macOS'
         run: cd build/FETCH_artefacts/Release && ditto -c -k --keepParent VST3 VST3.zip && ditto -c -k --keepParent Standalone Standalone.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: FETCH-${{ matrix.os }}
           path: |
@@ -20,3 +44,4 @@ jobs:
             build/FETCH_artefacts/Release/Standalone/*.exe
             build/FETCH_artefacts/Release/VST3/*.vst3/Contents/x86_64-win/*.vst3
             build/FETCH_artefacts/Release/VST3/*.vst3/Contents/Resources/*.json
+
